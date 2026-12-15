@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asisten Humas RS</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+:root{--g:#0f6b4f;--g2:#e8f3ee;--bd:#d8dedb;--bg:#f6f8f7;--tx:#1d2b25;--rd:#b42318;--yl:#b7791f}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+header{background:var(--g);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header b{font-size:17px}#info{font-size:13px;opacity:.95}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--bd)}
+nav button{border:1px solid var(--bd);background:#fff;padding:6px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--g);color:#fff;border-color:var(--g)}
+main{max-width:1000px;margin:0 auto;padding:14px}section{display:none}section.on{display:block}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+button,select,input,textarea{font:inherit}
+.btn{background:var(--g);color:#fff;border:0;padding:7px 14px;border-radius:8px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--g);border:1px solid var(--g)}.btn.red{background:var(--rd)}.btn:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+textarea{resize:vertical}label{display:block;font-weight:600;margin:8px 0 3px;font-size:13px}
+.warn{background:#fff7e0;border:1px solid #f0d58a;color:#6b4e00;padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:13px}
+.err{background:#fdecea;border:1px solid #f1b5ae;color:var(--rd);padding:8px 12px;border-radius:8px;margin:8px 0}
+.ok{background:var(--g2);border:1px solid #b9dccb;padding:8px 12px;border-radius:8px;margin:8px 0}
+#chat{min-height:260px;max-height:55vh;overflow:auto;padding:4px}
+.msg{margin:8px 0;padding:10px 12px;border-radius:10px;max-width:92%}.msg.user{background:var(--g2);margin-left:auto;white-space:pre-wrap}
+.msg.assistant{background:#fff;border:1px solid var(--bd)}.meta{font-size:12px;color:#5b6b64;margin-top:6px}
+.msg table{border-collapse:collapse;display:block;overflow:auto}.msg td,.msg th{border:1px solid var(--bd);padding:4px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}.grow{flex:1 1 220px!important}
+.chip{border:1px solid var(--g);color:var(--g);background:#fff;border-radius:16px;padding:4px 10px;cursor:pointer;font-size:13px}
+.tools button{border:0;background:none;cursor:pointer;font-size:13px;color:var(--g)}
+.dots:after{content:"";animation:d 1s steps(4) infinite}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+table.t{width:100%;border-collapse:collapse;font-size:13px}.t th,.t td{border-bottom:1px solid var(--bd);padding:5px;text-align:left;vertical-align:top}
+.t input{padding:4px}.bar{height:12px;background:#e5e9e7;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.stat{background:var(--g2);border-radius:8px;padding:8px}.stat b{font-size:20px;display:block}
+pre{white-space:pre-wrap;background:#f1f3f2;padding:8px;border-radius:8px;max-height:50vh;overflow:auto;font-size:12px}
+.badge{font-size:11px;background:var(--g2);color:var(--g);border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+<header><b>🏥 Asisten Humas RS</b><div id="info">Memuat…</div></header>
+<nav id="nav"></nav>
+<main>
+
+<section id="p-asisten">
+  <div class="warn">⚠️ Dilarang menulis identitas pasien (nama, NIK, No. RM, diagnosis). Semua draf publik wajib disetujui atasan/direksi sebelum terbit.</div>
+  <div class="row" id="modeBar"></div>
+  <div class="card" style="margin-top:10px">
+    <div id="chat"></div>
+    <div id="sugg" class="row" style="margin:6px 0"></div>
+    <div id="chatErr"></div>
+    <textarea id="msg" rows="3" placeholder="Tulis pertanyaan atau permintaan…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="kirim">Kirim</button>
+      <button class="btn sec" id="prev">Lihat prompt</button>
+      <button class="btn sec" id="reset">Percakapan baru</button>
+      <span id="load" class="dots" style="display:none">Menunggu jawaban</span>
+    </div>
+  </div>
+  <div id="prevBox"></div>
+</section>
+
+<section id="p-pengetahuan">
+  <div class="card"><div class="row"><b>Ukuran pengetahuan aktif</b><span id="meterTxt"></span></div><div class="bar"><i id="meterBar"></i></div></div>
+  <div class="card"><div class="row">
+    <select id="fKat" class="grow"></select>
+    <select id="fSt" class="grow"><option value="">Semua status</option><option value="1">Aktif</option><option value="0">Nonaktif</option></select>
+    <input id="fQ" class="grow" placeholder="Cari kata kunci…">
+    <button class="btn" id="dokBaru">+ Dokumen</button></div></div>
+  <div id="dokForm"></div><div id="dokList"></div>
+</section>
+
+<section id="p-mode"><div class="card"><label>Mode</label><select id="mmSel"></select>
+  <label>Instruksi AI (1–4.000 karakter)</label><textarea id="mmIns" rows="9"></textarea>
+  <label>Contoh pertanyaan (satu per baris, maks. 5)</label><textarea id="mmSar" rows="5"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" id="mmSave">Simpan</button></div><div id="mmMsg"></div></div></section>
+
+<section id="p-kpi"><div class="card"><div class="row"><button class="btn sec" id="kpiAdd">+ Baris</button><button class="btn" id="kpiSave">Simpan</button></div>
+  <div style="overflow:auto"><table class="t" id="kpiT"></table></div><div id="kpiMsg"></div></div></section>
+
+<section id="p-evaluasi"><div id="evSum"></div><div class="card"><div class="row"><b>Percakapan</b><button class="btn sec" id="csv">Unduh CSV</button><button class="btn sec" id="evRef">Muat ulang</button></div>
+  <div style="overflow:auto"><table class="t" id="evT"></table></div></div></section>
+
+<section id="p-pengaturan"><div class="card" id="cfgBox"></div>
+  <div class="card"><b>Ekspor / Impor</b><p style="font-size:13px">Berisi pengetahuan, instruksi mode, KPI, dan pengaturan (tanpa log dan tanpa API key).</p>
+  <div class="row"><button class="btn" id="exp">Ekspor ke berkas</button><label class="btn sec" style="margin:0;cursor:pointer">Impor berkas<input type="file" id="imp" accept=".json" hidden></label></div><div id="ioMsg"></div></div></section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp=n=>"Rp"+Number(n).toLocaleString("id-ID",{maximumFractionDigits:2});
+async function api(fn,...args){
+  for(let t=0;t<2;t++){
+    try{
+      const r=await fetch("/api/"+fn,{method:"POST",headers:{"content-type":"application/json","x-app-password":localStorage.getItem("pw")||""},body:JSON.stringify({args})});
+      const j=await r.json();
+      if(r.status===401&&t===0){const p=prompt("Masukkan kata sandi akses aplikasi:");if(p===null)return j;localStorage.setItem("pw",p);continue}
+      return j;
+    }catch(e){return{ok:false,error:"Aplikasi tidak merespons: "+e.message}}
+  }
+}
+const show=(el,res,okTxt)=>{el.innerHTML=res.ok?`<div class="ok">${esc(okTxt)}</div>`:`<div class="err">${esc(res.error)}</div>`};
+const md=t=>DOMPurify.sanitize(marked.parse(t||"",{breaks:true}));
+const dl=(name,txt,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()};
+const S={mode:"tanya",hist:{tanya:[],rencana:[],konten:[],krisis:[],evaluasi:[]},modes:{},docs:[],kpi:[],cfg:{},busy:false};
+const PAGES=[["asisten","💬 Asisten"],["pengetahuan","📚 Pengetahuan"],["mode","⚙️ Instruksi Mode"],["kpi","📈 Data KPI"],["evaluasi","🧪 Evaluasi"],["pengaturan","🛠️ Pengaturan"]];
+const KAT=["Profil","Strategi","Brand","Stakeholder","SOP","Krisis","Etika","Media","Lainnya"];
+
+// ---- navigasi & info
+$("#nav").innerHTML=PAGES.map(([k,l])=>`<button data-p="${k}">${l}</button>`).join("");
+$("#nav").onclick=e=>{const p=e.target.dataset.p;if(p)go(p)};
+function go(p){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="p-"+p));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));
+  ({asisten:()=>{},pengetahuan:loadDocs,mode:loadModesPage,kpi:loadKpi,evaluasi:loadEval,pengaturan:loadCfg})[p]()}
+async function info(){const r=await api("infoAplikasi");
+  $("#info").textContent=r.ok?`${r.data.namaRs} · Model: ${r.data.model} · API key: ${r.data.apiKeyTerpasang?"✅ terpasang":"❌ belum dipasang"} · Sisa kuota hari ini: ${Math.max(0,r.data.kuota.batas-r.data.kuota.terpakai)}/${r.data.kuota.batas}`:r.error}
+
+// ---- Asisten
+async function loadModes(){const r=await api("getModes");if(!r.ok){$("#chatErr").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}
+  S.modes=r.data;$("#modeBar").innerHTML=Object.entries(S.modes).map(([k,m])=>`<button class="btn ${k===S.mode?"":"sec"}" data-m="${k}">${m.ikon} ${esc(m.label)}</button>`).join("");renderChat()}
+$("#modeBar").onclick=e=>{const m=e.target.dataset.m;if(m){S.mode=m;loadModes()}};
+function renderChat(){const h=S.hist[S.mode];
+  $("#chat").innerHTML=h.map((x,i)=>x.role==="user"?`<div class="msg user">${esc(x.content)}</div>`:
+   `<div class="msg assistant"><div class="md">${md(x.content)}</div>${x.meta?`<div class="meta">🔢 ${x.meta.usage.input_tokens+x.meta.usage.cache_read_input_tokens} token masuk · ${x.meta.usage.output_tokens} token keluar · 💰 ${rp(x.meta.biayaIdr)}${x.meta.disamarkan?` · <b style="color:var(--yl)">⚠️ ${x.meta.disamarkan} data pribadi disamarkan</b>`:""}</div>
+   <div class="tools"><button data-a="salin" data-i="${i}">📋 Salin</button><button data-a="unduh" data-i="${i}">⬇️ Unduh</button><button data-a="suka" data-i="${i}">👍</button><button data-a="tidak" data-i="${i}">👎</button></div>`:""}</div>`).join("");
+  $("#sugg").innerHTML=h.length?"":(S.modes[S.mode]?.saran||[]).map(s=>`<button class="chip">${esc(s)}</button>`).join("");
+  $("#chat").scrollTop=1e9}
+$("#sugg").onclick=e=>{if(e.target.classList.contains("chip")){$("#msg").value=e.target.textContent;kirim()}};
+$("#chat").onclick=async e=>{const a=e.target.dataset.a,i=e.target.dataset.i;if(!a)return;const m=S.hist[S.mode][i];
+  if(a==="salin"){await navigator.clipboard.writeText(m.content);e.target.textContent="✅ Disalin"}
+  else if(a==="unduh")dl("jawaban-"+S.mode+".md",m.content,"text/markdown");
+  else{const c=a==="tidak"?prompt("Catatan (opsional):")||"":"";const r=await api("simpanUmpanBalik",m.meta.logId,a,c);
+    e.target.textContent=r.ok?(a==="suka"?"👍 Terima kasih":"👎 Tercatat"):"⚠️ "+r.error}};
+async function kirim(){if(S.busy)return;const t=$("#msg").value.trim();if(!t)return;
+  const h=S.hist[S.mode],riwayat=h.map(x=>({role:x.role,content:x.content}));
+  setBusy(true);$("#chatErr").innerHTML="";h.push({role:"user",content:t});$("#msg").value="";renderChat();
+  const r=await api("kirimPesan",S.mode,t,riwayat);
+  if(r.ok)h.push({role:"assistant",content:r.data.jawaban,meta:r.data});
+  else{h.pop();$("#msg").value=t;$("#chatErr").innerHTML=`<div class="err">${esc(r.error)}</div>`}
+  setBusy(false);renderChat();info()}
+function setBusy(b){S.busy=b;$("#kirim").disabled=b;$("#load").style.display=b?"inline":"none"}
+$("#kirim").onclick=kirim;$("#msg").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))kirim()};
+$("#reset").onclick=()=>{S.hist[S.mode]=[];$("#prevBox").innerHTML="";renderChat()};
+$("#prev").onclick=async()=>{const t=$("#msg").value.trim()||"(pesan contoh)";const r=await api("pratinjauPrompt",S.mode,t,S.hist[S.mode].map(x=>({role:x.role,content:x.content})));
+  $("#prevBox").innerHTML=r.ok?`<div class="card"><b>Pratinjau prompt</b> <span class="badge">${esc(r.data.model)}</span> <span class="badge">±${r.data.perkiraanToken} token</span> <span class="badge">${r.data.disamarkan} disamarkan</span><p><b>System</b></p><pre>${esc(r.data.system)}</pre><p><b>Messages</b></p><pre>${esc(JSON.stringify(r.data.messages,null,2))}</pre></div>`:`<div class="err">${esc(r.error)}</div>`};
+
+// ---- Pengetahuan
+async function loadDocs(){const r=await api("getPengetahuan");if(!r.ok){$("#dokList").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}S.docs=r.data;renderDocs()}
+$("#fKat").innerHTML='<option value="">Semua kategori</option>'+KAT.map(k=>`<option>${k}</option>`).join("");
+["fKat","fSt","fQ"].forEach(id=>$("#"+id).oninput=renderDocs);
+function renderDocs(){const tot=S.docs.filter(d=>d.aktif).reduce((a,d)=>a+d.isi.length,0),pct=Math.min(100,tot/1500);
+  $("#meterTxt").textContent=`${tot.toLocaleString("id-ID")} / 150.000 karakter (±${Math.ceil(tot/3).toLocaleString("id-ID")} token)`;
+  $("#meterBar").style.cssText=`width:${pct}%;background:${tot>150000?"var(--rd)":tot>100000?"var(--yl)":"var(--g)"}`;
+  const k=$("#fKat").value,s=$("#fSt").value,q=$("#fQ").value.toLowerCase();
+  $("#dokList").innerHTML=S.docs.filter(d=>(!k||d.kategori===k)&&(!s||(s==="1")===d.aktif)&&(!q||(d.judul+d.isi).toLowerCase().includes(q))).map(d=>
+   `<div class="card"><div class="row"><span class="badge">${esc(d.kategori)}</span><b class="grow">${esc(d.judul)}</b><span>${d.isi.length} krk</span>
+   <label style="margin:0"><input type="checkbox" style="width:auto" data-t="${d.id}" ${d.aktif?"checked":""}> aktif</label>
+   <button class="btn sec" data-e="${d.id}">Ubah</button><button class="btn red" data-x="${d.id}">Hapus</button></div>
+   <pre style="max-height:90px">${esc(d.isi.slice(0,400))}${d.isi.length>400?"…":""}</pre></div>`).join("")||"<p>Belum ada dokumen.</p>"}
+$("#dokList").onclick=async e=>{const t=e.target.dataset;
+  if(t.e)dokForm(S.docs.find(d=>d.id===t.e));
+  if(t.x&&confirm("Hapus dokumen ini secara permanen? (Lebih aman menonaktifkan.)")){const r=await api("hapusDokumen",t.x);if(!r.ok)alert(r.error);loadDocs()}};
+$("#dokList").onchange=async e=>{const id=e.target.dataset.t;if(!id)return;const d={...S.docs.find(x=>x.id===id),aktif:e.target.checked};
+  const r=await api("simpanDokumen",d);if(!r.ok)alert(r.error);loadDocs()};
+$("#dokBaru").onclick=()=>dokForm({id:"",kategori:"Profil",judul:"",isi:"",aktif:true});
+function dokForm(d){$("#dokForm").innerHTML=`<div class="card"><b>${d.id?"Ubah":"Tambah"} dokumen</b>
+ <label>Kategori</label><select id="dK">${KAT.map(k=>`<option ${k===d.kategori?"selected":""}>${k}</option>`).join("")}</select>
+ <label>Judul (1–120)</label><input id="dJ" maxlength="120" value="${esc(d.judul)}">
+ <label>Isi (1–20.000 karakter)</label><textarea id="dI" rows="8">${esc(d.isi)}</textarea>
+ <div class="row"><label style="margin:6px 0"><input type="checkbox" id="dA" style="width:auto" ${d.aktif?"checked":""}> Aktif</label>
+ <label class="btn sec" style="margin:0;cursor:pointer">Impor .txt/.md<input type="file" id="dF" accept=".txt,.md" hidden></label></div>
+ <div class="row"><button class="btn" id="dS">Simpan</button><button class="btn sec" id="dC">Batal</button></div><div id="dM"></div></div>`;
+ $("#dF").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{if(rd.result.length>20000){$("#dM").innerHTML='<div class="err">Berkas melebihi 20.000 karakter.</div>';return}
+   $("#dI").value=rd.result;if(!$("#dJ").value)$("#dJ").value=f.name.replace(/\.(txt|md)$/i,"")};rd.readAsText(f)};
+ $("#dC").onclick=()=>$("#dokForm").innerHTML="";
+ $("#dS").onclick=async()=>{const r=await api("simpanDokumen",{id:d.id,kategori:$("#dK").value,judul:$("#dJ").value,isi:$("#dI").value,aktif:$("#dA").checked});
+   if(!r.ok){$("#dM").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}$("#dokForm").innerHTML="";loadDocs()};
+ $("#dokForm").scrollIntoView()}
+
+// ---- Instruksi mode
+async function loadModesPage(){const r=await api("getModes");if(!r.ok){$("#mmMsg").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}S.modes=r.data;
+  const cur=$("#mmSel").value||"tanya";$("#mmSel").innerHTML=Object.entries(r.data).map(([k,m])=>`<option value="${k}">${m.ikon} ${esc(m.label)}</option>`).join("");$("#mmSel").value=cur;fillMode()}
+function fillMode(){const m=S.modes[$("#mmSel").value];$("#mmIns").value=m.instruksi;$("#mmSar").value=m.saran.join("\n")}
+$("#mmSel").onchange=fillMode;
+$("#mmSave").onclick=async()=>{const r=await api("simpanMode",$("#mmSel").value,{instruksi:$("#mmIns").value,saran:$("#mmSar").value.split("\n").map(x=>x.trim()).filter(Boolean)});
+  show($("#mmMsg"),r,"Instruksi mode tersimpan.");if(r.ok)loadModes()};
+
+// ---- KPI
+async function loadKpi(){const r=await api("getKpi");if(!r.ok){$("#kpiMsg").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}S.kpi=r.data;kpiRender()}
+const KC=["bulan","indikator","target","realisasi","satuan","sumber"];
+function kpiRender(){$("#kpiT").innerHTML="<tr>"+["Bulan (YYYY-MM)","Indikator","Target","Realisasi","Satuan","Sumber",""].map(h=>`<th>${h}</th>`).join("")+"</tr>"+
+  S.kpi.map((r,i)=>"<tr>"+KC.map(c=>`<td><input data-i="${i}" data-c="${c}" value="${esc(r[c])}"></td>`).join("")+`<td><button class="btn red" data-d="${i}">✕</button></td></tr>`).join("")}
+$("#kpiT").oninput=e=>{const{i,c}=e.target.dataset;if(c)S.kpi[i][c]=e.target.value};
+$("#kpiT").onclick=e=>{if(e.target.dataset.d!==undefined){S.kpi.splice(e.target.dataset.d,1);kpiRender()}};
+$("#kpiAdd").onclick=()=>{S.kpi.push({bulan:new Date().toISOString().slice(0,7),indikator:"",target:"",realisasi:"",satuan:"",sumber:""});kpiRender()};
+$("#kpiSave").onclick=async()=>{const r=await api("simpanKpi",S.kpi);show($("#kpiMsg"),r,"Data KPI tersimpan.");if(r.ok){S.kpi=r.data;kpiRender()}};
+
+// ---- Evaluasi
+let LOG=null;
+async function loadEval(){const r=await api("getLog",500);if(!r.ok){$("#evSum").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}LOG=r.data;const s=r.data.ringkasan;
+  $("#evSum").innerHTML=`<div class="card"><div class="grid">
+   <div class="stat">Total percakapan<b>${s.total}</b></div><div class="stat">Kepuasan<b>${s.kepuasanPersen===null?"–":s.kepuasanPersen+"%"}</b>👍 ${s.suka} · 👎 ${s.tidak}</div>
+   <div class="stat">Total biaya<b>${rp(s.totalBiayaIdr)}</b>$${s.totalBiayaUsd}</div><div class="stat">Rata-rata/tanya<b>$${s.rataBiayaUsd}</b></div>
+   <div class="stat">Token masuk<b>${s.totalTokenMasuk.toLocaleString("id-ID")}</b></div><div class="stat">Token keluar<b>${s.totalTokenKeluar.toLocaleString("id-ID")}</b></div></div>
+   <p>${Object.entries(s.perMode).map(([k,v])=>`<span class="badge">${esc(S.modes[k]?.label||k)}: ${v}</span>`).join(" ")}</p></div>`;
+  $("#evT").innerHTML="<tr><th>Waktu</th><th>Mode</th><th>Pesan</th><th>Jawaban</th><th>Token</th><th>USD</th><th>Umpan balik</th></tr>"+
+   r.data.item.map(l=>`<tr><td>${esc(l.waktu.slice(0,16).replace("T"," "))}</td><td>${esc(l.mode)}</td><td>${esc(l.pesan.slice(0,120))}</td><td>${esc(l.jawaban.slice(0,160))}</td><td>${l.token_masuk+l.token_baca_cache}/${l.token_keluar}</td><td>${l.biaya_usd}</td><td>${l.umpan_balik==="suka"?"👍":l.umpan_balik==="tidak"?"👎":""} ${esc(l.catatan)}</td></tr>`).join("")}
+$("#evRef").onclick=loadEval;
+$("#csv").onclick=()=>{if(!LOG)return;const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const H=["waktu","mode","pesan","jawaban","token_masuk","token_keluar","biaya_usd","umpan_balik","catatan"];
+  const rows=LOG.item.map(l=>H.map(h=>q(l[h])).join(","));dl("log-asisten-humas.csv","\uFEFF"+[H.map(q).join(","),...rows].join("\r\n"),"text/csv;charset=utf-8")};
+
+// ---- Pengaturan
+async function loadCfg(){const r=await api("getKonfigurasi");if(!r.ok){$("#cfgBox").innerHTML=`<div class="err">${esc(r.error)}</div>`;return}const c=S.cfg=r.data;
+  const f=(k,l,t="text")=>`<label>${l}</label><input id="c_${k}" type="${t}" value="${esc(c[k])}">`;
+  $("#cfgBox").innerHTML=`<b>Pengaturan</b>${f("nama_rs","Nama RS")}${f("kota","Kota")}<label>Gaya bahasa</label><textarea id="c_gaya_bahasa" rows="3">${esc(c.gaya_bahasa)}</textarea>
+  <label>Model</label><select id="c_model"><option value="deepseek-chat" ${c.model==="deepseek-chat"?"selected":""}>deepseek-chat (cepat, disarankan)</option><option value="deepseek-reasoner" ${c.model==="deepseek-reasoner"?"selected":""}>deepseek-reasoner (berpikir, lebih lambat)</option></select>
+  ${f("max_tokens","Batas token jawaban (1.000–16.000; deepseek-chat maks. 8.192)","number")}${f("batas_harian","Kuota pertanyaan per hari (1–1.000)","number")}${f("kurs_idr","Kurs USD→Rupiah","number")}
+  <div class="row" style="margin-top:8px"><button class="btn" id="cfgSave">Simpan</button></div><div id="cfgMsg"></div>`;
+  $("#cfgSave").onclick=async()=>{const p={};for(const k of Object.keys(c))p[k]=$("#c_"+k).value;const r=await api("simpanKonfigurasi",p);show($("#cfgMsg"),r,"Pengaturan tersimpan.");if(r.ok)info()}}
+$("#exp").onclick=async()=>{const r=await api("eksporData");if(!r.ok){show($("#ioMsg"),r);return}dl("asisten-humas-ekspor.json",JSON.stringify(r.data,null,2),"application/json")};
+$("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{let d;try{d=JSON.parse(rd.result)}catch{show($("#ioMsg"),{ok:false,error:"Berkas bukan JSON yang valid."});return}
+  if(!confirm("Impor akan mengganti pengetahuan, KPI, pengaturan, dan instruksi mode. Lanjutkan?"))return;
+  const r=await api("imporData",d);show($("#ioMsg"),r,r.ok?`Impor berhasil: ${r.data.jumlah.pengetahuan} dokumen, ${r.data.jumlah.kpi} baris KPI.`:"");if(r.ok){info();loadModes()}};rd.readAsText(f);e.target.value=""};
+
+// ---- mulai
+info();loadModes();go("asisten");
+</script>
+</body>
+</html>

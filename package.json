@@ -1,0 +1,9 @@
+{
+  "name": "asisten-humas-rs",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Asisten Humas Rumah Sakit (Netlify + Gemini)",
+  "scripts": { "dev": "netlify dev" },
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}
